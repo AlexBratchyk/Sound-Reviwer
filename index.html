@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sound Reviewer — аналіз інтервʼю</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --panel: #181c22;
+    --panel-2: #20262e;
+    --border: #2c333d;
+    --text: #e6e9ee;
+    --muted: #8b95a3;
+    --accent: #4fa3ff;
+    --accent-2: #ffb454;
+    --danger: #ff6b6b;
+    --ok: #5ed18a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  header .file-name { color: var(--muted); font-size: 13px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .spacer { flex: 1; }
+
+  .main { flex: 1; display: flex; min-height: 0; }
+  .left { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 10px; overflow: hidden; }
+  .right {
+    width: 320px; flex-shrink: 0;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Drop zone */
+  #drop {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    border: 2px dashed var(--border); border-radius: 12px;
+    flex-direction: column; gap: 12px; color: var(--muted);
+    transition: .15s; cursor: pointer; text-align: center; padding: 20px;
+  }
+  #drop.over { border-color: var(--accent); background: rgba(79,163,255,.06); color: var(--text); }
+  #drop .big { font-size: 17px; color: var(--text); }
+  #drop kbd { font-size: 12px; }
+
+  .views { display: flex; flex-direction: column; gap: 8px; overflow: auto; padding-right: 4px; }
+  .view-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px 4px; }
+  .view-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  #waveform, #spectrogram, #minimap { width: 100%; }
+
+  /* Controls */
+  .controls { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .group { display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--panel-2); border-radius: 8px; }
+  .group > .gl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 11px; cursor: pointer; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px; transition: .12s; user-select: none;
+  }
+  button:hover { background: #2a313b; border-color: #3a4350; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 600; }
+  button.primary:hover { background: #6cb4ff; }
+  button.on { background: var(--accent-2); border-color: var(--accent-2); color: #2a1a00; font-weight: 600; }
+  button.icon { padding: 7px 9px; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.danger:hover { background: #3a2226; border-color: var(--danger); color: var(--danger); }
+
+  .time { font-variant-numeric: tabular-nums; font-size: 15px; color: var(--text); }
+  .time .sep { color: var(--muted); }
+  .time .total { color: var(--muted); }
+
+  input[type=range] { accent-color: var(--accent); cursor: pointer; }
+  select, input[type=number] {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 7px; font-size: 13px;
+  }
+  .speed-val { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 20px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); }
+
+  /* Right panel */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .tabs button { border: none; border-radius: 0; background: transparent; flex: 1; padding: 11px; color: var(--muted); border-bottom: 2px solid transparent; }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-body { flex: 1; overflow: auto; padding: 12px; }
+  .tab-body.hidden { display: none; }
+
+  .marker {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin-bottom: 7px; cursor: pointer; transition: .12s;
+  }
+  .marker:hover { border-color: var(--accent); }
+  .marker .mt { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .marker .mtime { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; font-size: 13px; }
+  .marker .mnote { color: var(--text); margin-top: 3px; word-break: break-word; font-size: 13px; }
+  .marker .mnote.empty { color: var(--muted); font-style: italic; }
+  .marker .mdel { background: transparent; border: none; color: var(--muted); padding: 2px 5px; font-size: 13px; }
+  .marker .mdel:hover { color: var(--danger); }
+  .marker .mcat { font-size: 10px; padding: 1px 6px; border-radius: 10px; text-transform: uppercase; letter-spacing: .4px; }
+
+  .empty-state { color: var(--muted); text-align: center; padding: 30px 10px; font-size: 13px; }
+
+  .help-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; }
+  .help-grid kbd { justify-self: start; }
+  kbd { background: var(--panel-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: inherit; color: var(--text); }
+
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; border-right: 1px solid var(--border); }
+  .seg button:last-child { border-right: none; }
+  .seg button.active { background: var(--accent); color: #06121f; }
+
+  textarea { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 7px; font: inherit; resize: vertical; }
+
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--border); padding: 9px 16px; border-radius: 8px; opacity: 0; transition: .25s; pointer-events: none; z-index: 50; }
+  .toast.show { opacity: 1; }
+
+  /* AB indicator */
+  .ab-state { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+  .ab-state b { color: var(--accent-2); }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #333b46; border-radius: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎧 Sound Reviewer</h1>
+  <span class="file-name" id="fileName">файл не завантажено</span>
+  <span class="spacer"></span>
+  <button id="openBtn">📂 Відкрити файл</button>
+  <input type="file" id="fileInput" accept="audio/*,video/*" hidden>
+</header>
+
+<div class="main">
+  <div class="left">
+    <div id="drop">
+      <div class="big">Перетягніть аудіофайл сюди</div>
+      <div>або натисніть, щоб обрати — підтримуються mp3, wav, m4a, ogg, opus…</div>
+      <div style="font-size:12px;margin-top:6px">Усе обробляється локально у вашому браузері. Нічого нікуди не надсилається.</div>
+    </div>
+
+    <div class="views" id="views" style="display:none">
+      <div class="view-card">
+        <div class="label">Спектрограма <span class="pill" id="specHint">частоти голосу</span></div>
+        <div id="spectrogram"></div>
+      </div>
+      <div class="view-card">
+        <div class="label">Хвиля <span class="pill">клік — перехід · колесо — масштаб</span></div>
+        <div id="waveform"></div>
+      </div>
+      <div class="view-card">
+        <div class="label">Огляд (мінімапа)</div>
+        <div id="minimap"></div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls" style="display:none">
+      <div class="row">
+        <button id="skipBack" class="icon" title="Назад (←)">⏪</button>
+        <button id="playBtn" class="primary" title="Пуск/пауза (Пробіл)">▶ Пуск</button>
+        <button id="skipFwd" class="icon" title="Вперед (→)">⏩</button>
+
+        <div class="group">
+          <span class="time"><span id="cur">0:00.0</span> <span class="sep">/</span> <span class="total" id="dur">0:00.0</span></span>
+        </div>
+
+        <div class="group">
+          <span class="gl">крок</span>
+          <select id="skipSec">
+            <option value="1">1с</option>
+            <option value="2">2с</option>
+            <option value="3" selected>3с</option>
+            <option value="5">5с</option>
+            <option value="10">10с</option>
+          </select>
+        </div>
+
+        <span class="spacer" style="flex:1"></span>
+
+        <div class="group">
+          <span class="gl">гучність</span>
+          <input type="range" id="volume" min="0" max="1" step="0.01" value="1" style="width:90px">
+        </div>
+        <div class="group">
+          <span class="gl">підсилення</span>
+          <input type="range" id="gain" min="1" max="6" step="0.1" value="1" style="width:80px">
+          <span class="speed-val" id="gainVal">1.0×</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="group">
+          <span class="gl">швидкість</span>
+          <button data-rate="0.5" class="rate">0.5</button>
+          <button data-rate="0.75" class="rate">0.75</button>
+          <input type="range" id="speed" min="0.25" max="2" step="0.05" value="1" style="width:120px">
+          <span class="speed-val" id="speedVal">1.00×</span>
+          <button data-rate="1" class="rate">1×</button>
+          <button data-rate="1.5" class="rate">1.5</button>
+        </div>
+        <button id="pitchBtn" class="on" title="Зберігати висоту тону при зміні швидкості">🎵 Тон збережено</button>
+
+        <span class="spacer" style="flex:1"></span>
+
+        <div class="group">
+          <span class="gl">масштаб</span>
+          <input type="range" id="zoom" min="0" max="400" step="1" value="0" style="width:120px">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="group">
+          <span class="gl">A-B повтор</span>
+          <button id="setA">A</button>
+          <button id="setB">B</button>
+          <button id="loopBtn" title="Зациклити фрагмент A-B">🔁 Цикл</button>
+          <button id="clearAB" class="icon danger" title="Скинути A-B">✕</button>
+          <span class="ab-state" id="abState">не задано</span>
+        </div>
+        <button id="addMarkerBtn">📍 Мітка <span class="pill">M</span></button>
+        <button id="loopAllBtn" title="Зациклити весь трек">🔁 Весь трек</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="tabs">
+      <button data-tab="markers" class="active">Мітки</button>
+      <button data-tab="settings">Налаштування</button>
+      <button data-tab="help">Гарячі клавіші</button>
+    </div>
+
+    <div class="tab-body" id="tab-markers">
+      <div class="row" style="margin-bottom:10px">
+        <button id="addMarker2" class="primary" style="flex:1">📍 Додати мітку тут</button>
+      </div>
+      <div class="row" style="margin-bottom:10px; gap:6px">
+        <button id="prevMarker" style="flex:1">◀ Попередня</button>
+        <button id="nextMarker" style="flex:1">Наступна ▶</button>
+      </div>
+      <div class="row" style="margin-bottom:10px; gap:6px">
+        <button id="exportCsv" style="flex:1">⬇ CSV</button>
+        <button id="exportJson" style="flex:1">⬇ JSON</button>
+        <button id="importJson" style="flex:1">⬆ Імпорт</button>
+        <input type="file" id="importInput" accept="application/json" hidden>
+      </div>
+      <div id="markerList"></div>
+    </div>
+
+    <div class="tab-body hidden" id="tab-settings">
+      <div class="field">
+        <label>Спектрограма — шкала частот</label>
+        <select id="specScale" style="width:100%">
+          <option value="mel">Mel (мова, рекомендовано)</option>
+          <option value="linear">Лінійна</option>
+          <option value="logarithmic">Логарифмічна</option>
+          <option value="bark">Bark</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Максимальна частота: <span id="fmaxVal">8000</span> Гц</label>
+        <input type="range" id="fmax" min="2000" max="20000" step="500" value="8000" style="width:100%">
+        <div class="hint">Для мови 8 кГц зазвичай достатньо; підніміть для вищих голосів та свистячих/шиплячих.</div>
+      </div>
+      <div class="field">
+        <label>Деталізація (FFT): <span id="fftVal">1024</span></label>
+        <input type="range" id="fft" min="8" max="13" step="1" value="10" style="width:100%">
+        <div class="hint">Більше = чіткіше по частоті, нижче по часу.</div>
+      </div>
+      <div class="field">
+        <label>Кольорова схема</label>
+        <select id="colorMap" style="width:100%">
+          <option value="roseus">Roseus</option>
+          <option value="igray">Сірий</option>
+          <option value="gray">Сірий (інверс.)</option>
+        </select>
+      </div>
+      <button id="applySpec" class="primary" style="width:100%; margin-bottom:14px">Застосувати до спектрограми</button>
+      <div class="field">
+        <label>Категорії міток (через кому)</label>
+        <input type="text" id="cats" style="width:100%" value="питання,пауза,емоція,нерозбірливо,важливе">
+        <div class="hint">Зʼявляться як швидкі кнопки при створенні мітки.</div>
+      </div>
+    </div>
+
+    <div class="tab-body hidden" id="tab-help">
+      <div class="help-grid">
+        <kbd>Пробіл</kbd><span>Пуск / пауза</span>
+        <kbd>←</kbd><span>Назад на крок</span>
+        <kbd>→</kbd><span>Вперед на крок</span>
+        <kbd>Shift + ←/→</kbd><span>Точний крок (0.2 с)</span>
+        <kbd>↑ / ↓</kbd><span>Швидкість + / −</span>
+        <kbd>M</kbd><span>Додати мітку</span>
+        <kbd>A</kbd><span>Початок A-B</span>
+        <kbd>B</kbd><span>Кінець A-B</span>
+        <kbd>L</kbd><span>Цикл A-B вкл/викл</span>
+        <kbd>, / .</kbd><span>До поперед. / наст. мітки</span>
+        <kbd>1…9</kbd><span>Перейти до 10%…90% треку</span>
+        <kbd>0</kbd><span>На початок</span>
+        <kbd>+ / −</kbd><span>Масштаб хвилі</span>
+      </div>
+      <p style="color:var(--muted); font-size:12px; margin-top:16px">
+        Мітки автоматично зберігаються у браузері для кожного файлу окремо. Експортуйте в CSV/JSON, щоб перенести або зробити резервну копію.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import WaveSurfer from './lib/wavesurfer.esm.js'
+import Spectrogram from './lib/plugins/spectrogram.esm.js'
+import Timeline from './lib/plugins/timeline.esm.js'
+import Regions from './lib/plugins/regions.esm.js'
+import Minimap from './lib/plugins/minimap.esm.js'
+import Hover from './lib/plugins/hover.esm.js'
+
+const $ = s => document.querySelector(s)
+const els = {
+  drop: $('#drop'), views: $('#views'), controls: $('#controls'),
+  fileInput: $('#fileInput'), fileName: $('#fileName'),
+  play: $('#playBtn'), skipBack: $('#skipBack'), skipFwd: $('#skipFwd'), skipSec: $('#skipSec'),
+  cur: $('#cur'), dur: $('#dur'),
+  volume: $('#volume'), gain: $('#gain'), gainVal: $('#gainVal'),
+  speed: $('#speed'), speedVal: $('#speedVal'), pitch: $('#pitchBtn'), zoom: $('#zoom'),
+  setA: $('#setA'), setB: $('#setB'), loop: $('#loopBtn'), clearAB: $('#clearAB'), abState: $('#abState'),
+  loopAll: $('#loopAllBtn'),
+  markerList: $('#markerList'), toast: $('#toast'),
+}
+
+let ws = null, regions = null, abRegion = null, abLoop = false, loopAll = false
+let preservePitch = true
+let audioCtx = null, gainNode = null, srcNode = null
+let currentKey = null, markers = []
+let pendingA = null
+
+// ---------- helpers ----------
+function fmt(t) {
+  if (!isFinite(t)) t = 0
+  const m = Math.floor(t / 60), s = (t % 60)
+  return `${m}:${s.toFixed(1).padStart(4, '0')}`
+}
+function toast(msg) {
+  els.toast.textContent = msg
+  els.toast.classList.add('show')
+  clearTimeout(toast._t)
+  toast._t = setTimeout(() => els.toast.classList.remove('show'), 1600)
+}
+function getCats() {
+  return ($('#cats').value || '').split(',').map(s => s.trim()).filter(Boolean)
+}
+function catColor(cat) {
+  if (!cat) return 'transparent'
+  let h = 0; for (const c of cat) h = (h * 31 + c.charCodeAt(0)) % 360
+  return `hsl(${h} 60% 30%)`
+}
+
+// ---------- spectrogram config ----------
+const specOpts = () => ({
+  container: '#spectrogram',
+  labels: true,
+  height: 180,
+  scale: $('#specScale').value,
+  frequencyMax: +$('#fmax').value,
+  frequencyMin: 0,
+  fftSamples: 2 ** (+$('#fft').value),
+  colorMap: $('#colorMap').value,
+})
+
+// ---------- build / load ----------
+function buildWaveSurfer() {
+  if (ws) { ws.destroy(); ws = null }
+  ws = WaveSurfer.create({
+    container: '#waveform',
+    height: 110,
+    waveColor: '#3f6d9e',
+    progressColor: '#4fa3ff',
+    cursorColor: '#ffb454',
+    cursorWidth: 2,
+    minPxPerSec: 0,
+    fillParent: true,
+    autoScroll: true,
+    autoCenter: true,
+    sampleRate: 16000,
+  })
+
+  regions = ws.registerPlugin(Regions.create())
+  ws.registerPlugin(Spectrogram.create(specOpts()))
+  ws.registerPlugin(Timeline.create({ height: 18, timeInterval: 0.5, primaryLabelInterval: 5, style: { fontSize: '10px', color: '#8b95a3' } }))
+  ws.registerPlugin(Minimap.create({ height: 30, container: '#minimap', waveColor: '#39424e', progressColor: '#4fa3ff' }))
+  ws.registerPlugin(Hover.create({ lineColor: '#ffb454', lineWidth: 1, labelBackground: '#000', labelColor: '#fff', formatTimeCallback: fmt }))
+
+  ws.on('ready', onReady)
+  ws.on('play', () => els.play.innerHTML = '⏸ Пауза')
+  ws.on('pause', () => els.play.innerHTML = '▶ Пуск')
+  ws.on('timeupdate', t => els.cur.textContent = fmt(t))
+  ws.on('finish', () => { if (loopAll) { ws.seekTo(0); ws.play() } })
+
+  // A-B loop via region-out
+  regions.on('region-out', region => {
+    if (abLoop && abRegion && region === abRegion) region.play()
+  })
+  // keep abRegion ref if user drags handles
+  regions.on('region-updated', region => {
+    if (region === abRegion) updateABLabel()
+  })
+}
+
+function onReady() {
+  els.dur.textContent = fmt(ws.getDuration())
+  els.cur.textContent = '0:00.0'
+  applyRate()
+  setupGain()
+  ws.setVolume(+els.volume.value)
+}
+
+// boost via WebAudio gain on the media element
+function setupGain() {
+  try {
+    const media = ws.getMediaElement()
+    if (!media) return
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+    if (!srcNode) {
+      srcNode = audioCtx.createMediaElementSource(media)
+      gainNode = audioCtx.createGain()
+      srcNode.connect(gainNode).connect(audioCtx.destination)
+    }
+    gainNode.gain.value = +els.gain.value
+  } catch (e) { /* gain optional */ }
+}
+
+async function loadFile(file) {
+  if (!file) return
+  els.fileName.textContent = file.name
+  els.drop.style.display = 'none'
+  els.views.style.display = 'flex'
+  els.controls.style.display = 'flex'
+  currentKey = 'srm:' + file.name + ':' + file.size
+  buildWaveSurfer()
+  const url = URL.createObjectURL(file)
+  await ws.load(url)
+  loadMarkers()
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume()
+}
+
+// ---------- playback rate ----------
+function applyRate() {
+  const r = +els.speed.value
+  els.speedVal.textContent = r.toFixed(2) + '×'
+  if (ws) {
+    ws.setPlaybackRate(r, preservePitch)
+    const m = ws.getMediaElement()
+    if (m) m.preservesPitch = preservePitch
+  }
+}
+function setRate(r) { els.speed.value = r; applyRate() }
+
+// ---------- A-B ----------
+function ensureAB(a, b) {
+  if (abRegion) { abRegion.remove(); abRegion = null }
+  abRegion = regions.addRegion({
+    start: a, end: b,
+    color: 'rgba(255,180,84,0.18)',
+    drag: true, resize: true,
+  })
+  updateABLabel()
+}
+function updateABLabel() {
+  if (abRegion) {
+    els.abState.innerHTML = `<b>${fmt(abRegion.start)}</b> → <b>${fmt(abRegion.end)}</b>`
+    els.loop.disabled = false
+  } else if (pendingA != null) {
+    els.abState.innerHTML = `A=<b>${fmt(pendingA)}</b> … задайте B`
+  } else {
+    els.abState.textContent = 'не задано'
+  }
+}
+function setA() {
+  if (!ws) return
+  pendingA = ws.getCurrentTime()
+  if (abRegion) { abRegion.remove(); abRegion = null }
+  updateABLabel()
+  toast('Точка A: ' + fmt(pendingA))
+}
+function setB() {
+  if (!ws) return
+  const t = ws.getCurrentTime()
+  let a = pendingA, b = t
+  if (a == null) a = Math.max(0, t - 3) // no A → last 3s
+  if (b <= a) { [a, b] = [b, a] }
+  if (b - a < 0.05) { toast('Завузький фрагмент'); return }
+  ensureAB(a, b)
+  pendingA = null
+  toast('A-B: ' + fmt(a) + ' → ' + fmt(b))
+}
+function toggleLoop() {
+  if (!abRegion) { toast('Спершу задайте A та B'); return }
+  abLoop = !abLoop
+  els.loop.classList.toggle('on', abLoop)
+  if (abLoop) { abRegion.play(); ws.play() }
+  toast(abLoop ? 'Цикл A-B увімкнено' : 'Цикл вимкнено')
+}
+function clearAB() {
+  if (abRegion) { abRegion.remove(); abRegion = null }
+  pendingA = null; abLoop = false
+  els.loop.classList.remove('on'); els.loop.disabled = true
+  updateABLabel()
+}
+
+// ---------- markers ----------
+function markerKey() { return currentKey }
+function loadMarkers() {
+  markers = []
+  try { markers = JSON.parse(localStorage.getItem(markerKey()) || '[]') } catch {}
+  renderMarkers()
+}
+function saveMarkers() {
+  try { localStorage.setItem(markerKey(), JSON.stringify(markers)) } catch {}
+}
+function addMarker(note = '', cat = '') {
+  if (!ws) return
+  const t = ws.getCurrentTime()
+  markers.push({ id: Date.now() + Math.random(), time: t, note, cat })
+  markers.sort((a, b) => a.time - b.time)
+  saveMarkers(); renderMarkers()
+  toast('Мітку додано: ' + fmt(t))
+}
+function delMarker(id) {
+  markers = markers.filter(m => m.id !== id)
+  saveMarkers(); renderMarkers()
+}
+function renderMarkers() {
+  const list = els.markerList
+  list.innerHTML = ''
+  if (!markers.length) {
+    list.innerHTML = '<div class="empty-state">Ще немає міток.<br>Слухайте та натискайте <kbd>M</kbd> у важливих місцях.</div>'
+    return
+  }
+  for (const m of markers) {
+    const div = document.createElement('div')
+    div.className = 'marker'
+    const cat = m.cat ? `<span class="mcat" style="background:${catColor(m.cat)}">${m.cat}</span>` : ''
+    div.innerHTML = `
+      <div class="mt">
+        <span class="mtime">▶ ${fmt(m.time)}</span>
+        <span style="display:flex;gap:6px;align-items:center">${cat}<button class="mdel" title="Видалити">🗑</button></span>
+      </div>
+      <div class="mnote ${m.note ? '' : 'empty'}">${m.note ? escapeHtml(m.note) : 'без нотатки — клік, щоб додати'}</div>`
+    div.querySelector('.mtime').onclick = () => { ws.setTime(m.time); }
+    div.querySelector('.mdel').onclick = (e) => { e.stopPropagation(); delMarker(m.id) }
+    div.querySelector('.mnote').onclick = () => editNote(m, div)
+    list.appendChild(div)
+  }
+}
+function editNote(m, div) {
+  const ta = document.createElement('textarea')
+  ta.value = m.note; ta.rows = 2
+  const noteEl = div.querySelector('.mnote')
+  noteEl.replaceWith(ta); ta.focus()
+  const finish = () => {
+    m.note = ta.value.trim(); saveMarkers(); renderMarkers()
+  }
+  ta.addEventListener('blur', finish)
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ta.blur() }
+    if (e.key === 'Escape') { ta.value = m.note; ta.blur() }
+    e.stopPropagation()
+  })
+}
+function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])) }
+
+function jumpMarker(dir) {
+  if (!ws || !markers.length) return
+  const t = ws.getCurrentTime()
+  let target = null
+  if (dir > 0) target = markers.find(m => m.time > t + 0.05)
+  else target = [...markers].reverse().find(m => m.time < t - 0.05)
+  if (target) { ws.setTime(target.time); toast('Мітка: ' + fmt(target.time)) }
+}
+
+// ---------- export / import ----------
+function download(name, content, type) {
+  const blob = new Blob([content], { type })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob); a.download = name; a.click()
+}
+function exportCsv() {
+  const rows = [['time_seconds', 'timecode', 'category', 'note']]
+  for (const m of markers) rows.push([m.time.toFixed(2), fmt(m.time), m.cat || '', (m.note || '').replace(/"/g, '""')])
+  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n')
+  download((els.fileName.textContent || 'markers') + '.csv', '﻿' + csv, 'text/csv')
+}
+function exportJson() {
+  download((els.fileName.textContent || 'markers') + '.json', JSON.stringify({ file: els.fileName.textContent, markers }, null, 2), 'application/json')
+}
+function importJson(file) {
+  const r = new FileReader()
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result)
+      const arr = Array.isArray(data) ? data : data.markers
+      if (Array.isArray(arr)) {
+        markers = arr.map(m => ({ id: Date.now() + Math.random(), time: +m.time, note: m.note || '', cat: m.cat || '' }))
+        markers.sort((a, b) => a.time - b.time)
+        saveMarkers(); renderMarkers(); toast('Імпортовано міток: ' + markers.length)
+      }
+    } catch { toast('Не вдалося прочитати файл') }
+  }
+  r.readAsText(file)
+}
+
+// ---------- wire up ----------
+els.drop.onclick = () => els.fileInput.click()
+$('#openBtn').onclick = () => els.fileInput.click()
+els.fileInput.onchange = e => loadFile(e.target.files[0])
+
+;['dragover', 'dragenter'].forEach(ev => els.drop.addEventListener(ev, e => { e.preventDefault(); els.drop.classList.add('over') }))
+;['dragleave', 'drop'].forEach(ev => els.drop.addEventListener(ev, e => { e.preventDefault(); els.drop.classList.remove('over') }))
+els.drop.addEventListener('drop', e => loadFile(e.dataTransfer.files[0]))
+window.addEventListener('dragover', e => e.preventDefault())
+window.addEventListener('drop', e => { e.preventDefault(); if (!ws && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]) })
+
+function resumeCtx() { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume() }
+els.play.onclick = () => { resumeCtx(); ws && ws.playPause() }
+els.skipBack.onclick = () => ws && ws.skip(-(+els.skipSec.value))
+els.skipFwd.onclick = () => ws && ws.skip(+els.skipSec.value)
+
+els.volume.oninput = () => ws && ws.setVolume(+els.volume.value)
+els.gain.oninput = () => { els.gainVal.textContent = (+els.gain.value).toFixed(1) + '×'; if (gainNode) gainNode.gain.value = +els.gain.value }
+
+els.speed.oninput = applyRate
+document.querySelectorAll('.rate').forEach(b => b.onclick = () => setRate(+b.dataset.rate))
+els.pitch.onclick = () => {
+  preservePitch = !preservePitch
+  els.pitch.classList.toggle('on', preservePitch)
+  els.pitch.innerHTML = preservePitch ? '🎵 Тон збережено' : '🎚 Тон змінюється'
+  applyRate()
+}
+els.zoom.oninput = () => { if (ws) try { ws.zoom(+els.zoom.value) } catch {} }
+
+els.setA.onclick = setA
+els.setB.onclick = setB
+els.loop.onclick = toggleLoop
+els.clearAB.onclick = clearAB
+els.loopAll.onclick = () => { loopAll = !loopAll; els.loopAll.classList.toggle('on', loopAll); toast(loopAll ? 'Повтор усього треку' : 'Повтор вимкнено') }
+
+$('#addMarkerBtn').onclick = () => quickMarker()
+$('#addMarker2').onclick = () => quickMarker()
+$('#prevMarker').onclick = () => jumpMarker(-1)
+$('#nextMarker').onclick = () => jumpMarker(1)
+$('#exportCsv').onclick = exportCsv
+$('#exportJson').onclick = exportJson
+$('#importJson').onclick = () => $('#importInput').click()
+$('#importInput').onchange = e => importJson(e.target.files[0])
+
+function quickMarker() {
+  // швидко: додаємо мітку на поточній позиції; нотатку/категорію можна дописати у списку
+  addMarker('', '')
+}
+
+// settings
+$('#fmax').oninput = () => $('#fmaxVal').textContent = $('#fmax').value
+$('#fft').oninput = () => $('#fftVal').textContent = 2 ** (+$('#fft').value)
+$('#applySpec').onclick = () => {
+  if (!ws) { toast('Спершу завантажте файл'); return }
+  // rebuild keeping position & file: re-create spectrogram by reloading plugin set
+  const t = ws.getCurrentTime(), wasPlaying = ws.isPlaying()
+  // simplest robust path: rebuild and reload current media
+  rebuildSpectrogram(t, wasPlaying)
+}
+async function rebuildSpectrogram(t, wasPlaying) {
+  const media = ws.getMediaElement()
+  const src = media && media.currentSrc
+  if (!src) return
+  // reset gain graph (will be recreated)
+  srcNode = null; gainNode = null
+  buildWaveSurfer()
+  await ws.load(src)
+  ws.once('ready', () => { ws.setTime(t); if (wasPlaying) ws.play() })
+  loadMarkers()
+}
+
+// tabs
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'))
+  b.classList.add('active')
+  document.querySelectorAll('.tab-body').forEach(x => x.classList.add('hidden'))
+  $('#tab-' + b.dataset.tab).classList.remove('hidden')
+})
+
+// keyboard
+window.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea, select')) return
+  if (!ws) return
+  const step = +els.skipSec.value
+  switch (e.key) {
+    case ' ': e.preventDefault(); resumeCtx(); ws.playPause(); break
+    case 'ArrowLeft': e.preventDefault(); ws.skip(e.shiftKey ? -0.2 : -step); break
+    case 'ArrowRight': e.preventDefault(); ws.skip(e.shiftKey ? 0.2 : step); break
+    case 'ArrowUp': e.preventDefault(); setRate(Math.min(2, +els.speed.value + 0.05)); break
+    case 'ArrowDown': e.preventDefault(); setRate(Math.max(0.25, +els.speed.value - 0.05)); break
+    case 'm': case 'M': case 'ь': quickMarker(); break
+    case 'a': case 'A': case 'ф': setA(); break
+    case 'b': case 'B': case 'и': setB(); break
+    case 'l': case 'L': case 'д': toggleLoop(); break
+    case ',': case 'б': jumpMarker(-1); break
+    case '.': case 'ю': jumpMarker(1); break
+    case '+': case '=': els.zoom.value = Math.min(400, +els.zoom.value + 40); els.zoom.oninput(); break
+    case '-': els.zoom.value = Math.max(0, +els.zoom.value - 40); els.zoom.oninput(); break
+    case '0': ws.setTime(0); break
+    default:
+      if (/^[1-9]$/.test(e.key)) ws.setTime(ws.getDuration() * (+e.key) / 10)
+  }
+})
+
+els.gainVal.textContent = '1.0×'
+</script>
+</body>
+</html>
